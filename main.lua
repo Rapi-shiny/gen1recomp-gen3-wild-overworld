@@ -122,7 +122,8 @@ return function(mod)
     state.actors[#state.actors + 1] = { x = cell[1], y = cell[2], art = art,
       encounter = encounter, shiny = shiny, expires = state.elapsed + 30,
       moveAt = state.elapsed + 1.5 + math.random(),
-      terrain = habitatAt(cell[1], cell[2]), grass = Collision.isGrass(cell[1], cell[2]) }
+      terrain = habitatAt(cell[1], cell[2]),
+      grassOrigin = Collision.isGrass(cell[1], cell[2]) and { x = cell[1], y = cell[2] } or nil }
   end
 
   local function stars(g, x, y, scale, pixelAligned)
@@ -158,6 +159,9 @@ return function(mod)
         if state.elapsed >= actor.motion.started + 0.32 then
           actor.x, actor.y = actor.motion.x, actor.motion.y
           actor.motion = nil
+          if actor.grassOrigin and Collision.isGrass(actor.x, actor.y) then
+            actor.grassOrigin.x, actor.grassOrigin.y = actor.x, actor.y
+          end
         end
       elseif state.elapsed >= actor.moveAt then
         actor.moveAt = state.elapsed + 1.5 + math.random() * 1.5
@@ -167,10 +171,16 @@ return function(mod)
           if (x ~= Player.cellX or y ~= Player.cellY)
               and (not Player.moving or x ~= Player.targetX or y ~= Player.targetY)
               and not hasActor(x, y) and Collision.inBounds(x, y)
-              and not Collision.warpAt(x, y) and habitatAt(x, y) == actor.terrain
-              and (not actor.grass or Collision.isGrass(x, y)) then
+              and not Collision.warpAt(x, y) then
+            local habitat = habitatAt(x, y)
+            local origin = actor.grassOrigin
+            local staysInHabitat = habitat == actor.terrain
+            if origin then
+              staysInHabitat = Collision.isGrass(x, y) or (habitat == nil
+                and math.abs(x - origin.x) + math.abs(y - origin.y) <= 3)
+            end
             local behavior = Collision.behavior(x, y)
-            if behavior and not Collision.isWarpMetatileBehavior(behavior)
+            if staysInHabitat and behavior and not Collision.isWarpMetatileBehavior(behavior)
                 and not Forced.isForcedMovementTile(behavior)
                 and Collision.canEnter(game, x, y, { fromX = actor.x, fromY = actor.y, dir = dir[3],
                   surfing = actor.terrain == "water", elevation = Collision.elevationAt(actor.x, actor.y) }) then
