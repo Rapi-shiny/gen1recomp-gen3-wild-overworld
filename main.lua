@@ -26,8 +26,35 @@ return function(mod)
     local sv = mod.find and mod.find("supervoxel69")
     local cards = sv and sv.exports and sv.exports.actors
     if cards and type(cards.capturing) == "function" and type(cards.card) == "function" then
-      return cards
+      return cards, sv.exports.lib
     end
+  end
+
+  local function installVoxelGhostFilter(lib)
+    if not (lib and lib.gen3) then return end
+    local ok, actors = pcall(lib.gen3, "Actors")
+    if not (ok and actors and actors.drawGhost and actors.records) then return end
+    if actors._hoennWildCards then return actors._hoennWildCards end
+    local images = setmetatable({}, { __mode = "k" })
+    actors._hoennWildCards = images
+    local drawGhost = actors.drawGhost
+    function actors.drawGhost(...)
+      local records, count = actors.records()
+      local removed = {}
+      for i = 1, count do
+        local row = records[i]
+        if row.card and images[row.card.image] and row.sx and row.sz
+            and not Collision.isGrass(math.floor(row.sx / 16), math.floor(row.sz / 16)) then
+          removed[#removed + 1] = { row = row, card = row.card }
+          row.card = nil
+        end
+      end
+      local drawn, result = pcall(drawGhost, ...)
+      for _, entry in ipairs(removed) do entry.row.card = entry.card end
+      if not drawn then error(result, 0) end
+      return result
+    end
+    return images
   end
 
   local function unsupportedVoxel()
@@ -266,7 +293,7 @@ return function(mod)
     end
   end
 
-  local function drawActors(position, cards)
+  local function drawActors(position, cards, voxelImages)
     if #state.actors == 0 then return end
     local testStars = mod.options:get("test_shiny_stars")
     local g = love.graphics
@@ -310,6 +337,7 @@ return function(mod)
             g.pop()
             image, quad, ox, oy = a.sparkleCanvas, nil, ox + 12, oy + 16
           end
+          if voxelImages then voxelImages[image] = true end
           cards.card({ x = x, y = y, image = image, quad = quad,
             scale = spriteScale, ox = ox, oy = oy,
             elevation = Collision.elevationAt(a.x, a.y), shadow = false })
@@ -330,10 +358,10 @@ return function(mod)
   end
 
   function state.drawVoxel()
-    local cards = voxelCards()
+    local cards, lib = voxelCards()
     if cards and cards.capturing() then
       -- ActorCards subtracts 8 px from Y; the 2D foot position is tile Y + 14.
-      drawActors(function(x, y) return x, y + 2, 1 end, cards)
+      drawActors(function(x, y) return x, y + 2, 1 end, cards, installVoxelGhostFilter(lib))
     end
   end
 
