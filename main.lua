@@ -12,6 +12,7 @@ return function(mod)
   local Field = require("src.core.game3.field")
   local Runtime = require("src.core.game3.runtime")
   local Battle = require("src.core.game3.battle")
+  local Safari = require("src.core.game3.safari")
   local Pokemon = require("src.core.game3.pokemon")
   local Pipelines = require("src.render.Pipelines")
   local FieldView = require("src.core.game3.field_view")
@@ -233,6 +234,7 @@ return function(mod)
     local result = next(game, dt)
     local session = Runtime.getSession()
     if not (game and game.phase == "field" and session and Runtime.isActive())
+        or Safari.isActive(session)
         or Runtime.uiBusy() or Field.isLocked() or Battle.isActive() or unsupportedVoxel() then
       spawnTimer = 0
       return result
@@ -259,6 +261,10 @@ return function(mod)
   end)
 
   function state.step(next, map, terrain, opts)
+    if Safari.isActive(Runtime.getSession()) then
+      state.actors, state.pending = {}, nil
+      return next(map, terrain, opts)
+    end
     if state.map ~= map then reset(); state.map = map end
     local x, y = opts and opts.x, opts and opts.y
     if not (x and y) or unsupportedVoxel() then

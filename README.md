@@ -1,10 +1,10 @@
 # Hoenn Wild Overworld
 
-Wild Pokémon appear on nearby tiles while you explore Hoenn. Step onto a visible Pokémon's tile to start a standard battle. The mod uses the area's usual species, levels and encounter rates. Visible Pokémon can move randomly within their habitat and disappear after 30 seconds of active exploration, when you move away or when you leave the area.
+Wild Pokémon appear on nearby tiles while you explore the game world. Step onto a visible Pokémon's tile to start a standard battle. The mod uses the area's usual species, levels and encounter rates. Visible Pokémon can move randomly within their habitat and disappear after 30 seconds of active exploration, when you move away or when you leave the area.
 
 ## Installation
 
-Use Gen1Recomp 0.4.20 or newer with Pokémon Ruby, Sapphire or Emerald. In **IMPORTERS → Pokémon Mystery Dungeon**, import your Red Rescue Team ROM to install the sprite pack. Then import the mod ZIP through **MODS → Import mod .zip**.
+Use Gen1Recomp 0.4.20 or newer with Pokémon Ruby, Sapphire, Emerald, FireRed or LeafGreen. In **IMPORTERS → Pokémon Mystery Dungeon**, import your Red Rescue Team ROM to install the sprite pack. Then import the mod ZIP through **MODS → Import mod .zip**.
 
 ## Scope
 
