@@ -377,8 +377,61 @@ return function(mod)
   end
 
   function state.draw(camX, camY)
-    if Pipelines.worldPipeline() == "supervoxel69" then return end
+    local pipeline = Pipelines.worldPipeline()
+    if pipeline == "supervoxel69" or pipeline == "papermon:hd" then return end
     drawActors(function(x, y) return x - camX, y - camY, 1 end)
+  end
+
+  -- Papermon collects field actors into its depth-tested world. Its custom
+  -- renderer draws into an atlas at 1:1, then scales the world quad via drawSize.
+  function state.collectPapermon(actors)
+    if not actors then return end
+    for i, a in ipairs(state.actors) do
+      local x, y = a.x * 16, a.y * 16
+      if a.motion then
+        local t = math.max(0, math.min(1, (state.elapsed - a.motion.started) / 0.32))
+        x = x + (a.motion.x - a.x) * 16 * t
+        y = y + (a.motion.y - a.y) * 16 * t
+      end
+      local art = a.art
+      local facing = a.facing or "down"
+      local renderer = {}
+      function renderer:drawSize()
+        return art.width + 24, art.height + 16, 0.55
+      end
+      function renderer:draw(px, py, camX, camY)
+        art.renderer.pmdTicks = a.motion and math.floor((state.elapsed - a.motion.started) * 60) or 0
+        local pose = art.renderer:getPoseGeometry(facing)
+        local key = pose.y * art.image:getWidth() + pose.x
+        if not art.quads[key] then
+          art.quads[key] = love.graphics.newQuad(pose.x, pose.y, art.width, art.height,
+            art.image:getWidth(), art.image:getHeight())
+        end
+        local feet = art.feet[key]
+        if not feet then
+          feet = 0
+          for row = art.height - 1, 0, -1 do
+            for col = 0, art.width - 1 do
+              local _, _, _, alpha = art.pixels:getPixel(pose.x + col, pose.y + row)
+              if alpha > 0 then feet = row + 1; break end
+            end
+            if feet > 0 then break end
+          end
+          art.feet[key] = feet
+        end
+        local g = love.graphics
+        local cx, cy = px - camX + 8, py - camY + 16
+        local oy = math.max(pose.anchorY, feet + 1)
+        g.setColor(1, 1, 1, 1)
+        g.draw(art.image, art.quads[key], cx, cy, 0, 1, 1, pose.anchorX, oy)
+        if a.shiny or mod.options:get("test_shiny_stars") then stars(g, cx, cy - 10, 1, true) end
+      end
+      actors[#actors + 1] = {
+        kind = "gen3_wild_overworld", x = x, y = y, sortY = y + 0.5,
+        elevation = Collision.elevationAt(a.x, a.y), i = 95000 + i,
+        facing = facing, renderer = renderer,
+      }
+    end
   end
 
   function state.drawVoxel()
@@ -409,6 +462,16 @@ return function(mod)
       drawFront(camX, camY, ...)
       local active = Encounters._hoennWildOverworld
       if active and active.owner == Native.events then active.draw(camX or 0, camY or 0) end
+    end
+    local collectActors = Effects.collectActors
+    function Effects.collectActors(actors, camX, camY, ...)
+      local result = collectActors(actors, camX, camY, ...)
+      local active = Encounters._hoennWildOverworld
+      if actors and active and active.owner == Native.events
+          and Pipelines.worldPipeline() == "papermon:hd" then
+        active.collectPapermon(actors)
+      end
+      return result
     end
   end
 end
