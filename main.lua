@@ -77,13 +77,18 @@ return function(mod)
     end
   end
 
+  local function habitatAt(x, y)
+    if Collision.isWater(x, y) then return "water" end
+    return Encounters.terrainAt(x, y)
+  end
+
   local function reachable(game, x, y, terrain, grassOnly, radius)
     local queue = { { x, y, 0 } }
     local seen = { [x .. "," .. y] = true }
     local candidates = {}
     for _, cell in ipairs(queue) do
       local cx, cy, distance = cell[1], cell[2], cell[3]
-      if distance >= 1 and Encounters.terrainAt(cx, cy) == terrain and not hasActor(cx, cy)
+      if distance >= 1 and habitatAt(cx, cy) == terrain and not hasActor(cx, cy)
           and (not grassOnly or Collision.isGrass(cx, cy)) then
         candidates[#candidates + 1] = cell
       end
@@ -118,7 +123,7 @@ return function(mod)
     state.actors[#state.actors + 1] = { x = cell[1], y = cell[2], art = art,
       encounter = encounter, shiny = shiny, expires = state.elapsed + 30,
       moveAt = state.elapsed + 1.5 + math.random(),
-      terrain = Encounters.terrainAt(cell[1], cell[2]), grass = Collision.isGrass(cell[1], cell[2]) }
+      terrain = habitatAt(cell[1], cell[2]), grass = Collision.isGrass(cell[1], cell[2]) }
   end
 
   local function stars(g, x, y, scale, pixelAligned)
@@ -163,7 +168,7 @@ return function(mod)
           if (x ~= Player.cellX or y ~= Player.cellY)
               and (not Player.moving or x ~= Player.targetX or y ~= Player.targetY)
               and not hasActor(x, y) and Collision.inBounds(x, y)
-              and not Collision.warpAt(x, y) and Encounters.terrainAt(x, y) == actor.terrain
+              and not Collision.warpAt(x, y) and habitatAt(x, y) == actor.terrain
               and (not actor.grass or Collision.isGrass(x, y)) then
             local behavior = Collision.behavior(x, y)
             if behavior and not Collision.isWarpMetatileBehavior(behavior)
@@ -195,18 +200,19 @@ return function(mod)
     end
     if state.map ~= session.map then reset(); state.map = session.map end
     updateActors(game, dt or 1 / 60)
-    if Player.surfing or Player.underwater or not Player.isVisible() then return result end
+    if Player.underwater or not Player.isVisible() then return result end
     spawnTimer = spawnTimer + (dt or 1 / 60)
     if spawnTimer < 0.6 then return result end
     spawnTimer = 0
-    if #state.actors >= 4 or Encounters.terrainAt(Player.cellX, Player.cellY) == "land" then
+    local terrain = Player.surfing and "water" or "land"
+    if #state.actors >= 4 or (terrain == "land" and habitatAt(Player.cellX, Player.cellY) == "land") then
       return result
     end
-    local candidates = reachable(game, Player.cellX, Player.cellY, "land", true, 10)
+    local candidates = reachable(game, Player.cellX, Player.cellY, terrain, terrain == "land", 10)
     for _ = 1, math.min(2, #candidates) do
       if #state.actors >= 4 then break end
       local cell = table.remove(candidates, math.random(#candidates))
-      local encounter = nativeStep(session.map, "land", { x = cell[1], y = cell[2] })
+      local encounter = nativeStep(session.map, terrain, { x = cell[1], y = cell[2] })
       local art = encounter and artFor(encounter.species)
       if art then addActor(encounter, art, cell) end
     end
@@ -221,7 +227,7 @@ return function(mod)
       return next(map, terrain, opts)
     end
     state.clock = state.clock + 1
-    terrain = terrain or Encounters.terrainAt(x, y)
+    terrain = terrain or habitatAt(x, y)
     for i = #state.actors, 1, -1 do
       local a = state.actors[i]
       if math.abs(x - a.x) + math.abs(y - a.y) > 10 then
