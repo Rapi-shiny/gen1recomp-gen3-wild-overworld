@@ -81,10 +81,13 @@ return function(mod)
       if not entry then return end
       local metadata = mod.packs:metadata("pmd_red", "sprites", key)
       if not (entry and entry.sprite and metadata) then return end
-      local image = love.graphics.newImage(PmdSprite.definition(entry).image)
+      local path = PmdSprite.definition(entry).image
+      local pixels = love.image.newImageData(path)
+      local image = love.graphics.newImage(pixels)
       image:setFilter("nearest", "nearest")
       return { renderer = PmdSprite.new(entry, metadata), image = image,
-        width = entry.sprite.frameWidth, height = entry.sprite.frameHeight, quads = {} }
+        width = entry.sprite.frameWidth, height = entry.sprite.frameHeight,
+        pixels = pixels, quads = {}, feet = {} }
     end)
     state.art[species] = ok and art or false
     return state.art[species]
@@ -323,6 +326,21 @@ return function(mod)
         if cards then
           local image, quad = art.image, art.quads[key]
           local ox, oy = pose.anchorX, pose.anchorY
+          -- PMD anchors can sit above opaque feet. In 3D that portion
+          -- crosses the ground plane and gets clipped by depth testing.
+          local feet = art.feet[key]
+          if not feet then
+            feet = 0
+            for py = art.height - 1, 0, -1 do
+              for px = 0, art.width - 1 do
+                local _, _, _, alpha = art.pixels:getPixel(pose.x + px, pose.y + py)
+                if alpha > 0 then feet = py + 1; break end
+              end
+              if feet > 0 then break end
+            end
+            art.feet[key] = feet
+          end
+          oy = math.max(oy, feet + 1)
           if a.shiny or testStars then
             a.sparkleCanvas = a.sparkleCanvas or g.newCanvas(art.width + 24, art.height + 16)
             g.push("all")

@@ -1,7 +1,7 @@
 {
   "id": "hoenn_wild_overworld",
   "name": "Hoenn Wild Overworld",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "entry": "main.lua",
   "api": 2,
   "profile": "content",
