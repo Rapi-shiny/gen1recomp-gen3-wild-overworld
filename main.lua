@@ -82,14 +82,13 @@ return function(mod)
     return Encounters.terrainAt(x, y)
   end
 
-  local function reachable(game, x, y, terrain, grassOnly, radius)
+  local function reachable(game, x, y, terrain, radius)
     local queue = { { x, y, 0 } }
     local seen = { [x .. "," .. y] = true }
     local candidates = {}
     for _, cell in ipairs(queue) do
       local cx, cy, distance = cell[1], cell[2], cell[3]
-      if distance >= 1 and habitatAt(cx, cy) == terrain and not hasActor(cx, cy)
-          and (not grassOnly or Collision.isGrass(cx, cy)) then
+      if distance >= 1 and habitatAt(cx, cy) == terrain and not hasActor(cx, cy) then
         candidates[#candidates + 1] = cell
       end
       if distance < (radius or 5) then
@@ -205,10 +204,10 @@ return function(mod)
     if spawnTimer < 0.6 then return result end
     spawnTimer = 0
     local terrain = Player.surfing and "water" or "land"
-    if #state.actors >= 4 or (terrain == "land" and habitatAt(Player.cellX, Player.cellY) == "land") then
+    if #state.actors >= 4 then
       return result
     end
-    local candidates = reachable(game, Player.cellX, Player.cellY, terrain, terrain == "land", 10)
+    local candidates = reachable(game, Player.cellX, Player.cellY, terrain, 10)
     for _ = 1, math.min(2, #candidates) do
       if #state.actors >= 4 then break end
       local cell = table.remove(candidates, math.random(#candidates))
