@@ -1,0 +1,16 @@
+{
+  "id": "hoenn_wild_overworld",
+  "name": "Hoenn Wild Overworld",
+  "version": "0.1.12",
+  "entry": "main.lua",
+  "api": 2,
+  "profile": "content",
+  "category": "GAMEPLAY",
+  "games": ["ruby", "sapphire", "emerald"],
+  "game_version": ">=0.4.20",
+  "permissions": ["engine_internals"],
+  "github": "Rapi-shiny/gen1recomp-hoenn-wild-overworld",
+  "conflicts": ["hoenn_field_scout"],
+  "required_assets": [{ "importer": "pmd_red", "pack": "sprites", "version": ">=1.0.0" }],
+  "description": "See wild Pokémon on the map and approach them to battle."
+}
