@@ -2,6 +2,11 @@ name: Publish mod release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - manifest.json
+      - .github/workflows/release.yml
 
 permissions:
   contents: read
