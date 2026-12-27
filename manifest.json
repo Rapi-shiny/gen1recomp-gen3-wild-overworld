@@ -1,7 +1,7 @@
 {
   "id": "hoenn_wild_overworld",
-  "name": "Hoenn Wild Overworld",
-  "version": "0.1.18",
+  "name": "Gen3 Wild Overworld",
+  "version": "0.1.19",
   "entry": "main.lua",
   "api": 2,
   "profile": "content",
@@ -17,7 +17,7 @@
   "permissions": [
     "engine_internals"
   ],
-  "github": "Rapi-shiny/gen1recomp-hoenn-wild-overworld",
+  "github": "Rapi-shiny/gen1recomp-gen3-wild-overworld",
   "conflicts": [
     "hoenn_field_scout"
   ],
