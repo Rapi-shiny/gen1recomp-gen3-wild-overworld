@@ -382,6 +382,26 @@ return function(mod)
     drawActors(function(x, y) return x - camX, y - camY, 1 end)
   end
 
+  local function papermonImage(art)
+    if art.paperImage ~= nil then return art.paperImage or art.image end
+    local ok, image = pcall(function()
+      local pixels = art.pixels:clone()
+      pixels:mapPixel(function(_, _, r, g, b, alpha)
+        local gray = 0.2126*r + 0.7152*g + 0.0722*b
+        local lift = 0.08 * (1 - math.min(1, gray / 0.4))
+        local function soften(channel)
+          return math.min(1, channel*0.84 + gray*0.16 + lift)
+        end
+        return soften(r), soften(g), soften(b), alpha
+      end)
+      local result = love.graphics.newImage(pixels)
+      result:setFilter("nearest", "nearest")
+      return result
+    end)
+    art.paperImage = ok and image or false
+    return art.paperImage or art.image
+  end
+
   -- Papermon collects field actors into its depth-tested world. Its custom
   -- renderer draws into an atlas at 1:1, then scales the world quad via drawSize.
   function state.collectPapermon(actors)
@@ -423,7 +443,7 @@ return function(mod)
         local cx, cy = px - camX + 8, py - camY + 16
         local oy = math.max(pose.anchorY, feet + 1)
         g.setColor(1, 1, 1, 1)
-        g.draw(art.image, art.quads[key], cx, cy, 0, 1, 1, pose.anchorX, oy)
+        g.draw(papermonImage(art), art.quads[key], cx, cy, 0, 1, 1, pose.anchorX, oy)
         if a.shiny or mod.options:get("test_shiny_stars") then stars(g, cx, cy - 10, 1, true) end
       end
       actors[#actors + 1] = {

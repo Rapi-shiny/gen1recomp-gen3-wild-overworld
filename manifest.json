@@ -1,7 +1,7 @@
 {
   "id": "hoenn_wild_overworld",
   "name": "Gen3 Wild Overworld",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "entry": "main.lua",
   "api": 2,
   "profile": "content",
